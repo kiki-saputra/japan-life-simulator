@@ -1,11 +1,11 @@
-const cacheName = 'japan-life-v2'
+const cacheName = 'japan-life-v3'
 const home = self.registration.scope
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache =>
     cache.addAll(['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'])
   ))
 })
-self.addEventListener("activate", event => event.waitUntil(Promise.all([caches.delete("japan-life-v1"),self.clients.claim()])))
+self.addEventListener("activate", event => event.waitUntil(Promise.all([caches.delete("japan-life-v1"),caches.delete("japan-life-v2"),self.clients.claim()])))
 self.addEventListener('fetch', event => {
   const req = event.request
   if (req.method !== 'GET' || !req.url.startsWith(home)) return
