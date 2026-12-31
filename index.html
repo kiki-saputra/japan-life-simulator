@@ -29,8 +29,9 @@ flag:'kkkkkkkkkk/kwwwwwwwwk/kwwwrrwwwk/kwwrrrrwwk/kwwwrrwwwk/kwwwwwwwwk/kkkkkkkk
 flower:'...ppp.../.p.ppp.p./ppppppppp/.ppyyypp./..pyyyp../.ppyyypp./ppppppppp/.ppp.ppp./..p...p..',
 pin:'..kkkkk../.krrrrrk./krrwwwrrk/krrwwwrrk/krrwwwrrk/.krrrrrk./..krrrk../...krk.../....k....',
 cal:'.k.....k./kkkkkkkkk/krrrrrrrk/kkkkkkkkk/kwwwwwwwk/kwkkwkkwk/kwwwwwwwk/kwkkwkkwk/kkkkkkkkk',
+girl:'.....kkkkkk...../...kkhhhhhhkk.../..khhccchhhhhk../.khhcchhhhhhhhk./.khhhhhhhhhyyhk./.khhhhhkhhywyhk./.khhhkffkhhyyhk./.khhkffffkkfhhk./.khfwwffffwwfhk./.khfkkffffkkfhk./.khfkkffffkkfhk./.khfsffffffsfhk./.khhkkffffkkhhk./.khkppkwwkppkhk./.khkpppyypppkhk./.khfkmppppmkfhk./.kffkmmmmmmkffk./.khkppppppppkhk./..kppwppppwppk../..kmmmmmmmmmmk../...kkffkkffkk.../...kpppkkpppk.../...kkkkkkkkkk...',
 boy:'.....kkkkkk...../...kkbbbbbbkk.../..kbbbbbbbbbbk../.kbbbaabbbbbbbk./.kbbbbbbbbbbbbk./kbbbkbbbkbbbbbbk/kbbkfkbbfkkbbbk./.kbfffkffffkbk../.kfwwffffwwffk../.kfkkffffkkffk../.kfkkffffkkffk../..kssfffffssk.../...kkffffffkk.../..kddkwwwwkdk.../.kykddkwwkddkk../.kykddkwwkddkdk./.kykdakwwkadkdk./.kokddkwwkddkfk./..kffkddddddkk../...kkbbkkbbbk.../....kbbkkbbbk.../...kwwwkkwwwk.../...kkkkkkkkkk...'}
-function sprite(n,x,y,z=1,g=ctx){sprites[n].split('/').forEach((r,j)=>[...r].forEach((v,i)=>{if(v!='.')rect(x+i*z,y+j*z,z,z,({r:'#fb5656',p:'#ff83ab',k:ink,b:'#414059',a:'#65607a',d:'#3984bf',f:'#ffcf99',s:'#fc9783',w:'#fffaf1',y:'#ffcf46',o:'#dc8437'})[v],g)}))}
+function sprite(n,x,y,z=1,g=ctx){sprites[n].split('/').forEach((r,j)=>[...r].forEach((v,i)=>{if(v!='.')rect(x+i*z,y+j*z,z,z,({r:'#fb5656',p:'#ff83ab',k:ink,b:'#414059',a:'#65607a',d:'#3984bf',f:'#ffcf99',s:'#fc9783',w:'#fffaf1',y:'#ffcf46',o:'#dc8437',h:'#794231',c:'#bd7450',m:'#cd427e'})[v],g)}))}
 function icon(n,w=21){let a=document.createElement('canvas');a.width=sprites[n].split('/')[0].length;a.height=sprites[n].split('/').length;sprite(n,0,0,1,a.getContext('2d'));return '<img class=icon width='+w+' alt="" src='+a.toDataURL()+'>'}
 $('logo').innerHTML=icon('gate','100%');$('hist').innerHTML=icon('book')+'<span>Riwayat</span>';$('config').innerHTML=icon('gear')+'<span>Pengaturan</span>'
 function landscape(t){
@@ -382,7 +383,7 @@ for(let j=0;j<4;j++)for(let k=-2;k<=2;k++)box(x+k*7-7,81+j*7+Math.abs(k)*4,15,12
 for(let j=0;j<13;j++)box(x+Math.sin(j*4)*17,90+j*2,4,2,'#ffffff77')
 }
 box(503,118,54,8,'#9c5552');box(501,126,58,4,'#ffbc75');for(let x of [506,550])box(x,130,4,6,ink)
-sign('TAMAN',530,94);sprite('boy',537,114);sprite('heart',540,102)
+sign('TAMAN',530,94);sprite('girl',550,114);sprite('heart',553,102)
 if(s.t.done)box(0,0,600,179,'#fa705030')
 let x=s.t.done||s.v[1]<30?69:228
 sign('▼',x,59+Math.round(Math.sin(clock*4)*2),'#ffcf45')
