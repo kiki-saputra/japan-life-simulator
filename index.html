@@ -101,7 +101,179 @@ function ending(){
 let options=['Pulang dan membuka usaha','Melanjutkan karier dengan TG 2','Menikah dan menetap di Jepang','Target finansial belum tercapai','Mencapai kebebasan finansial'],ok=[s.b>=6000000,s.v[0]>=100&&s.v[3]>=80,s.v[4]>=95&&s.b>=3000000,s.b<6000000,s.b>=8000000]
 $('story').innerHTML='<h2>'+(s.end==null?'Lima tahun berlalu':options[s.end])+'</h2><p>Kiki menyelesaikan 60 bulan di '+s.place+' dengan saldo '+yen(s.b)+'. '+(s.end==null?'Pilih akhir cerita yang terbuka.':'Terima kasih sudah bermain!')+'</p>'+(s.end==null?options.map((x,i)=>ok[i]?'<button class=choice onclick="s.end='+i+';draw()">'+x+'</button>':'').join(''):'')+btn('restart()','Main lagi')}
 draw()
-</script></html>
+</script><style>
+body{width:min(1010px,96%)}
+section{height:auto;touch-action:manipulation;background:#9edcff}
+#scene{display:block;width:100%;height:auto}
+#hud{position:static;padding:10px;background:#fffbee;align-items:center}
+#controls{margin:18px 0;display:flex;gap:10px;touch-action:none;user-select:none}
+#controls button{min-height:54px;font:21px P}
+.move{width:15%;background:#fff8e3}
+#act{flex:1;background:#ff786a}
+main{display:none}main.finish{display:block}main.finish aside{display:none}
+#tip{text-align:center;font-size:14px}
+header{padding:13px 0}
+@media(max-width:600px){#controls button{font-size:17px;padding:5px}#hud{font-size:13px}#hud small{font-size:11px}#controls{gap:6px}}
+</style>
+<div id=controls><button class=move id=left>◀</button><button class=move id=right>▶</button><button id=act></button><button id=info aria-label="Status Kiki">☰</button></div>
+<center id=tip>Ketuk lokasi untuk berjalan • Tahan ◀ ▶ atau A / D • Spasi untuk aksi</center>
+<script>
+const canvas=$('scene'),g=ctx,box=rect,places=['Rumah','Pabrik','Konbini','Taman'],doors=[69,228,381,530]
+let bg=document.createElement('canvas'),W,dir=0,goal=null,auto=false,game=null,note='',until=0,clock=0,cam=0,face=1
+function resize(){W=Math.min(440,Math.max(208,Math.round(canvas.clientWidth/2.15)));canvas.width=W;canvas.height=179;g.imageSmoothingEnabled=false}
+function loadTown(){
+s.t??={x:144,room:-1,done:false,food:false,date:false,study:false}
+canvas.width=440;canvas.height=120
+landscape(Math.floor(((s.m+1)%12)/3))
+bg.width=440;bg.height=120;bg.getContext('2d').drawImage(canvas,0,0)
+resize()
+document.querySelector('main').className=s.m===60?'finish':''
+for(let id of ['controls','tip'])$(id).hidden=s.m===60
+$('controls').style.display=s.m===60?'none':'flex'
+canvas.parentNode.hidden=s.m===60
+refresh()
+}
+function persist(){try{localStorage.kiki5=JSON.stringify(s)}catch{}}
+function refresh(){
+let t=s.t
+$('hud').innerHTML='<div>'+date()+'<small>'+s.place+' · '+(t.done?'Sore':'Pagi')+'</small></div><div>'+(t.done?'Pulang & tidur':'Mulai shift di pabrik')+'<small>'+(t.done?'Boleh mampir dulu':'Selesaikan 6 pesanan')+'</small></div>'+btn('budget()',yen(s.b))
+persist()
+}
+function label(str,x,y,size=8,c=ink){g.fillStyle=c;g.font='bold '+size+'px monospace';g.textAlign='center';g.fillText(str,Math.round(x),y)}
+function sign(str,x,y,c='#fff6da'){let w=str.length*5+10;box(x-w/2-1,y-1,w+2,14,ink);box(x-w/2,y,w,11,c);label(str,x,y+8)}
+function windowPane(x,y){box(x,y,21,22,ink);box(x+2,y+2,17,18,s.t.done?'#ffe08b':'#96dbed');box(x+3,y+3,2,8,'#fff');box(x+10,y,1,21,ink);box(x,y+11,20,1,ink)}
+function building(x,i){
+let color=['#df6152','#49789e','#28a377'][i],wall=['#ffdda5','#cbdceb','#fff1c8'][i]
+if(i===1){for(let k of [25,40]){box(x+k,45,10,48,'#97515b');box(x+k,51,10,8,'#fff1cf');for(let j=0;j<4;j++)box(x+k+Math.sin(clock*2+j)*4,39-j*7,7+j,6,'#fff9')}} 
+box(x-55,81,110,53,ink);box(x-53,83,106,48,wall);box(x-53,124,106,7,color)
+for(let j=0;j<10;j++)box(x-50-j,74+j,100+j*2,2,j%3?color:ink)
+if(i===0)for(let j=0;j<22;j++)box(x-8-j*2,53+j,16+j*4,1,j%4?color:'#ad4246')
+for(let d of [-42,22])windowPane(x+d,97)
+box(x-12,98,24,36,ink);box(x-10,100,20,32,'#75474a');box(x-7,103,14,12,'#ffdb82');box(x+6,119,2,2,'#fff')
+if(i===2)for(let j=-54;j<54;j+=9)box(x+j,85,9,9,j%2?color:'#fff')
+sign(i?places[i].toUpperCase():s.home.toUpperCase(),x,80)
+}
+function street(){
+for(let x=-((cam*.25)%440);x<W;x+=440){g.drawImage(bg,0,0,440,61,Math.floor(x),0,440,61);g.drawImage(bg,0,62,135,36,Math.floor(x),61,440,49)}
+box(0,110,W,69,'#95c66c');box(0,134,W,24,'#f6d49d');box(0,157,W,22,'#585a70')
+g.save();g.translate(-cam,0)
+for(let x=0;x<612;x+=23){box(x,135,1,21,'#e6bc90');box(x,159,22,2,'#f6ecdc');box(x,172,12,2,'#f6ecdc')}
+for(let i=0;i<3;i++)building(doors[i],i)
+for(let x of [147,301,463,578]){
+box(x-3,91,6,42,'#734849')
+for(let j=0;j<4;j++)for(let k=-2;k<=2;k++)box(x+k*7-7,81+j*7+Math.abs(k)*4,15,12,['#ff9eba','#6ec65e','#ef8651','#ecfbff'][Math.floor(((s.m+1)%12)/3)])
+for(let j=0;j<13;j++)box(x+Math.sin(j*4)*17,90+j*2,4,2,'#ffffff77')
+}
+box(503,118,54,8,'#9c5552');box(501,126,58,4,'#ffbc75');for(let x of [506,550])box(x,130,4,6,ink)
+sign('TAMAN',530,94);sprite('boy',537,114);sprite('heart',540,102)
+if(s.t.done)box(0,0,600,179,'#fa705030')
+let x=s.t.done?69:228
+sign('▼',x,59+Math.round(Math.sin(clock*4)*2),'#ffcf45')
+g.restore()
+}
+function inside(i){
+box(0,0,W,110,['#ffdfaa','#c7e2ec','#fff4cd'][i]);box(0,110,W,69,i?'#96bcc5':'#de9764')
+for(let j=110;j<179;j+=12)box(0,j,W,1,'#45466044')
+for(let j=20;j<W;j+=45)windowPane(j,31)
+box(12,73,26,58,ink);box(14,75,22,55,'#98615a');box(30,102,3,3,'#ffce50');sign('Keluar',25,58)
+let x=W-54
+if(!i){box(x-36,96,72,32,'#834955');box(x-34,98,68,21,'#ff8672');box(x-32,99,19,16,'#fff');box(x-10,98,3,21,'#fff');sprite('book',W/2-5,106,2);sign('Belajar',W/2,86);sign('Tidur',x,76)}
+if(i===1){box(54,96,W-60,33,ink);box(56,98,W-64,14,'#8997a8');for(let j=58;j<W-15;j+=14)box(j,101,9,8,'#dbeaf2');for(let j=68;j<W-15;j+=32)rice(j,86,true);sign('Produksi',x,62)}
+if(i===2){for(let j=55;j<W-22;j+=24)for(let y=72;y<120;y+=16){box(j,y,24,15,'#87545c');for(let k=1;k<23;k+=6)box(j+k,y,5,12,['#ff8660','#ffd352','#76d59f'][k%5%3])}box(x-23,99,46,32,'#388479');rice(x,92,true);sign('Onigiri',x,57)}
+}
+function rice(x,y,ok){for(let j=0;j<10;j++)box(x-2-j/2,y+j,4+j,1,ok?'white':'#db534c');box(x-3,y+6,6,5,ink);if(!ok)label('×',x,y+7,9,'white')}
+function promptAction(){
+let {x,room:i,done}=s.t
+if(game)return 'Kemas!'
+if(i<0){let j=doors.findIndex(d=>Math.abs(d-x)<21);return j<0?(done?'Ke rumah':'Ke pabrik'):j===3?'Kencan':'Masuk '+places[j]}
+if(x<44)return 'Keluar'
+if(!i&&Math.abs(x-W/2)<21)return 'Belajar'
+if(Math.abs(x-W+54)<24)return ['Tidur',done?'Shift selesai':'Mulai kerja','Beli ¥180'][i]
+return 'Dekati objek'
+}
+function say(str){note=str;until=clock+2.4}
+function walk(x){goal=x;auto=true}
+function act(){
+let t=s.t,i=t.room,a=promptAction()
+if(game){if(!game.hit){game.hit=true;game.good=game.ok&&Math.abs(game.x-W/2)<21;if(game.good)game.score++}return}
+if(i<0){
+let j=doors.findIndex(d=>Math.abs(d-t.x)<21)
+if(j<0)return walk(doors[t.done?0:1])
+if(j===3){if(t.date)return say('Sampai bulan depan, Ki!')
+t.date=true;s.v[4]=Math.min(100,s.v[4]+6);s.v[2]=Math.min(100,s.v[2]+4);say('Jalan bareng! Hubungan +6')}
+else{t.room=j;t.x=54;say(['Belajar atau tidur','Dekati mesin di kanan','Ke kasir untuk beli onigiri'][j])}
+}else if(a==='Keluar'){t.room=-1;t.x=doors[i]}
+else if(a==='Mulai kerja'){$('config').disabled=true;game={round:0,score:0,x:-8,ok:true};until=0}
+else if(a==='Tidur'){
+if(!t.done)return say('Kerja dulu di pabrik!')
+show('Sebelum tidur',$('story').innerHTML);return
+}else if(a==='Belajar'){if(t.study)return say('Sudah belajar hari ini')
+t.study=true;s.v[0]=Math.min(100,s.v[0]+3);say('Oyasumi = selamat tidur! +3')}
+else if(a==='Beli ¥180'){if(t.food)return say('Masih kenyang!')
+t.food=true;s.b-=180;s.v[1]=Math.min(100,s.v[1]+8);say('Enak! Kesehatan +8')}
+else if(a==='Dekati objek')return walk(W-54)
+refresh()
+}
+function conveyor(dt){
+let m=game
+box(0,0,W,179,'#24344b');label('KEMAS ONIGIRI   '+(m.round+1)+'/6',W/2,24,12,'white')
+label('Tekan saat putih di kotak',W/2,43,9,'white');label('Lewati yang merah!',W/2,55,9,'#ff9584')
+box(0,80,W,38,'#78889e');box(W/2-21,73,42,52,m.hit?(m.good?'#6bd696':'#ff7265'):'#ffcf50');box(W/2-19,75,38,48,ink)
+m.x+=dt*(W+24)/(2.25-m.round*.14)
+if(!m.good)rice(m.x,93,m.ok)
+label('Benar '+m.score+'  •  Bonus ¥1.000 / benar',W/2,152,9,'white')
+if(m.x>W+12){
+if(!m.ok&&!m.hit)m.score++
+if(++m.round===6){s.b+=m.score*1000;s.t.done=true;s.v[3]=Math.min(100,s.v[3]+Math.floor(m.score/3));$('config').disabled=false;game=null;refresh();say(m.score+'/6 benar! Bonus '+yen(m.score*1000))}
+else Object.assign(m,{x:-12,hit:false,good:false,ok:Math.random()>.35})}
+}
+let last=0
+function frame(ms){
+requestAnimationFrame(frame)
+let dt=Math.min(.05,(ms-last)/1000);last=ms
+if(s.m>=60||$('modal').open)return
+clock+=dt
+let t=s.t
+if(game)conveyor(dt)
+else{
+let d=goal===null?dir:Math.sign(goal-t.x)
+if(d)face=d
+if(goal!==null&&Math.abs(goal-t.x)<=dt*105){t.x=goal;goal=null;if(auto)act();d=0}
+t.x=Math.min((t.room<0?600:W)-12,Math.max(12,t.x+d*dt*105))
+cam=t.room<0?Math.round(Math.max(0,Math.min(600-W,t.x-W/2))):0
+if(t.room<0)street();else inside(t.room)
+let x=Math.round(t.x-cam)
+box(x-14,150,28,3,'#49294855')
+g.save();g.translate(x,0);g.scale(face,1);sprite('boy',-16,105-(d?Math.round(Math.abs(Math.sin(clock*12))*3):0),2);g.restore()
+if(clock<until)sign(note,W/2,8)
+else sign(t.room<0?(t.done?(t.x<69?'Pulang →':'← Pulang untuk tidur'):(t.x>228?'← ':'')+'Pabrik'+(t.x<228?' →':'')):places[t.room],W/2,8)
+}
+let a=promptAction();if($('act').textContent!==a)$('act').textContent=a
+}
+for(let [id,d] of [['left',-1],['right',1]]){
+$(id).onpointerdown=e=>{e.preventDefault();$(id).setPointerCapture(e.pointerId);dir=d;goal=null}
+$(id).onlostpointercapture=()=>{dir=0;persist()}
+}
+onkeydown=e=>{if($('modal').open||s.m===60)return
+if(['ArrowLeft','a','ArrowRight','d'].includes(e.key)){goal=null;dir=['a','ArrowLeft'].includes(e.key)?-1:1}
+if(e.code==='Space'){e.preventDefault();if(!e.repeat)act()}}
+onkeyup=onblur=()=>dir=0
+canvas.onclick=e=>{
+if(game)return act()
+let x=e.offsetX*W/canvas.clientWidth+cam
+let points=s.t.room<0?doors:s.t.room?[25,W-54]:[25,W/2,W-54]
+let nearest=points.reduce((a,b)=>Math.abs(x-a)<Math.abs(x-b)?a:b)
+if(Math.abs(nearest-x)<(s.t.room<0?56:24))walk(nearest)
+else{goal=x;auto=false}}
+$('act').onclick=act
+$('info').onclick=()=>show('Kiki',$('profile').innerHTML+'<p>Setiap shift mewakili satu bulan. Selesaikan shift, lalu tidur di rumah untuk melanjutkan. Ketuk bangunan untuk masuk. Di dalam, ketuk objek atau pintu keluar.</p>'+$('wallet').innerHTML)
+const oldDraw=draw,oldChoose=choose
+draw=()=>{oldDraw();game=null;goal=null;dir=0;loadTown()}
+choose=i=>{$('modal').close();delete s.t;oldChoose(i)}
+onresize=resize
+loadTown();requestAnimationFrame(frame)
+</script>
+</html>
 
 <!-- Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)
 
